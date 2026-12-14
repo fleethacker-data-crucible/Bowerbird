@@ -95,6 +95,11 @@ output as the `ok:false` object. Otherwise they go to standard error.
 | `bowerbird feedback list` | `/api/feedback/list` | | |
 | `bowerbird feedback create` | `/api/feedback/create` | `--kind`, `--severity`, `--feature`, `--title` (required), `--actual`, `--expected`, `--steps` | |
 | `bowerbird feedback status` | `/api/feedback/status` | `--id`, `--status` (both required) | |
+| `bowerbird tags list` | `/api/tags/list` | `--tag` | |
+| `bowerbird tags add` | `/api/tags/add` | `--path`, `--tag` (required) | the file itself is not changed |
+| `bowerbird tags remove` | `/api/tags/remove` | `--path`, `--tag` (required) | |
+| `bowerbird recipes list` | `/api/recipes/list` | | propose-only; nothing is deleted |
+| `bowerbird recipes plan` | `/api/recipes/plan` | `--name` (required), `--destination`, `--tag`, `--days` | needs index; saves the move plan. Apply and undo are `plan apply` and `plan undo` |
 | `bowerbird commands list` | `/api/commands` | | the same as `commands` |
 
 The request loop handles four browser routes itself, so they have no command:
