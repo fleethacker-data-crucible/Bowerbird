@@ -129,6 +129,8 @@ If the GUI will not launch at all, run `Start-Bowerbird.bat diagnostics`. See [D
 | Related Files | Local Jaccard-style lexical similarity for discovering related indexed files |
 | Duplicates | Exact SHA-256 groups and near-duplicate image hash groups |
 | Organization | JSON rules for extensions, names, content and file sizes, collision reporting, approval before applying |
+| File tags | Lowercase tags kept in the workspace's `studio-tags.json`; the file itself is never changed. CLI: `tags list`, `tags add`, `tags remove`. A tag follows the file's path |
+| Cleanup recipes | `recipes plan` proposes moves and never deletes: `duplicate-copies` (keep the oldest exact copy, move the others to `Duplicates\<hash>`), `old-screenshots` (older than `--days`, to `Archive\Screenshots`), `tagged` (a folder named after the tag). Apply and undo use the normal `plan apply --yes` and `plan undo --yes` |
 | Journaling | Per-step durable journal, archive of previous runs, source hash preconditions and checked undo |
 | Insights | Category inventory, indexed bytes, duplicate groups, extraction failures |
 | Local Agents | Read-only organization, duplication, and index-quality analysis; usable without cloud AI |
@@ -139,12 +141,14 @@ If the GUI will not launch at all, run `Start-Bowerbird.bat diagnostics`. See [D
 
 ### Important implementation distinctions
 
-- **PDF**: Browsing works through the browser's native PDF viewer. Local PDF text extraction is best-effort for uncompressed and FlateDecode text streams; this is **not** a full PDF parser.
-- **OCR**: If an approved `tesseract.exe` is already available on PATH, enable OCR when indexing. Nothing is auto-installed.
+- **PDF**: Browsing works through the browser's native PDF viewer. Local PDF text extraction reads text-showing operators (`Tj`, `'`, `"`, `TJ` arrays with kerning, single-byte hex strings, escapes and octal codes) from uncompressed and FlateDecode content streams, up to 20 MB per file. It is **not** a full PDF parser: no encrypted PDFs (they yield no text), no object streams, no CID / Identity-H fonts (text in those fonts is missed) and no scanned pages (use OCR). Tested on synthetic PDFs built in `Tests\PdfOcr.ps1`, not on a corpus of real documents.
+- **OCR**: If an approved `tesseract.exe` is already available on PATH (or `BOWERBIRD_OCR_PATH` names a program, `.exe`, `.cmd` or `.bat`), enable OCR when indexing images. Nothing is auto-installed. The program is stopped after 15 seconds and a failure is recorded on that file only. Tested with a stand-in program; a real tesseract run on real scans is not verified here.
 - **AI vision**: The legacy CLI now requires `-AllowVision` and Studio requires both `-AllowCloudAI` and a separate explicit vision consent. No images are uploaded by ordinary indexing or local rename preview.
 - **Streaming**: The SSE bridge streams what Fairlead returns; a model that declines streaming may return a complete JSON response. AI needs Fairlead running with a key installed for Bowerbird.
+- **Tags and recipes**: there are no browser screens yet; they are CLI and API only. A file moved by a plan loses its tags at the new path, and undo leaves empty recipe folders behind, as Organize does. Recipes never delete a file: a duplicate is only moved, and a name already in use is skipped.
 - **Index encryption**: DPAPI ties the saved index to the Windows user and PC that wrote it. Another user or PC cannot read it and has to rebuild. `BOWERBIRD_INDEX_ENCRYPTION=off` keeps plaintext JSON (for example to inspect it by hand). This protects the file at rest; the running Studio still holds the index in memory, and search results show text snippets.
 - **Incremental index**: a file counts as unchanged when its path, size and modified time match the saved index. A file edited in place with the same size and a restored timestamp would be missed; use the CLI's `index build --full` when in doubt. Asking for content or OCR the previous run did not have re-reads every file.
+- **Vision names**: the model's suggested name is reduced to a lowercase kebab-case slug (six words at most) before it can reach a file name; an unusable reply keeps the first-pass name. Chat, streaming and that rename pass are tested against a mock OpenAI-compatible provider (`Tests\AiMock.ps1`) with hand-written fixtures; the Fairlead identity check is stubbed there, and a live Fairlead is covered by `Tests\FairleadConnection.ps1`.
 - **Agents**: The local agents are deterministic and read-only. They are not autonomous LLM tool-call agents.
 - **Search**: Related-file matching is lexical, not neural embeddings. There is no on-device LLM included.
 

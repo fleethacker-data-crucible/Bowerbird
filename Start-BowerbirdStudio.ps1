@@ -104,6 +104,8 @@ Write-BowerbirdDiagnostic -Event 'BOOT' -Message 'Starting Bowerbird Studio.'
 . (Join-Path $AppRoot 'Private\BowerbirdSidecarRename.ps1')
 . (Join-Path $AppRoot 'Private\BowerbirdSemaphoreExport.ps1')
 . (Join-Path $AppRoot 'Private\BowerbirdActions.ps1')
+. (Join-Path $AppRoot 'Private\BowerbirdTags.ps1')
+. (Join-Path $AppRoot 'Private\BowerbirdRecipes.ps1')
 . (Join-Path $AppRoot 'Private\BowerbirdLlm.ps1')
 . (Join-Path $AppRoot 'Private\BowerbirdSpeech.ps1')
 . (Join-Path $AppRoot 'Private\BowerbirdLoopback.ps1')
